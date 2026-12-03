@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import axios from "axios";
 
 function Complaints() {
 
@@ -14,14 +15,16 @@ function Complaints() {
   const API = "http://localhost:4000";
 
   // GET - Display Complaints
-  const getComplaints = () => {
-    fetch(API + "/complaints")
-      .then((res) => res.json())
-      .then((data) => {
-        console.log("Complaints:", data);
-        setComplaints(data);
-      })
-      .catch((error) => console.log(error));
+  const getComplaints = async () => {
+    try {
+      const response = await axios.get(API + "/complaints");
+
+      console.log("Complaints:", response.data);
+      setComplaints(response.data);
+
+    } catch (error) {
+      console.log(error);
+    }
   };
 
   useEffect(() => {
@@ -29,7 +32,7 @@ function Complaints() {
   }, []);
 
   // ADD / UPDATE Complaint
-  function addComplaint() {
+  async function addComplaint() {
 
     if (
       cname === "" ||
@@ -47,42 +50,31 @@ function Complaints() {
       status: status
     };
 
-    const url = editId === null
-      ? API + "/newcomplaint"
-      : API + "/upcomplaint/" + editId;
+    try {
 
-    const method = editId === null ? "POST" : "PUT";
+      if (editId === null) {
 
-    fetch(url, {
-      method: method,
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(newComplaint)
-    })
-      .then(async (res) => {
-        const data = await res.json();
+        await axios.post(API + "/newcomplaint", newComplaint);
 
-        if (!res.ok) {
-          throw new Error(data.message || "Operation failed");
-        }
+        alert("Complaint Added Successfully");
 
-        return data;
-      })
-      .then(() => {
-        alert(
-          editId === null
-            ? "Complaint Added Successfully"
-            : "Complaint Updated Successfully"
-        );
+      } else {
 
-        clearForm();
-        getComplaints();
-      })
-      .catch((error) => {
-        console.log(error);
-        alert(error.message);
-      });
+        await axios.put(API + "/upcomplaint/" + editId, newComplaint);
+
+        alert("Complaint Updated Successfully");
+      }
+
+      clearForm();
+      getComplaints();
+
+    } catch (error) {
+      console.log(error);
+
+      alert(
+        error.response?.data?.message || "Operation failed"
+      );
+    }
   }
 
   // EDIT Complaint
@@ -95,32 +87,27 @@ function Complaints() {
   }
 
   // DELETE Complaint
-  function deleteComplaint(id) {
+  async function deleteComplaint(id) {
 
     if (!window.confirm("Are you sure you want to delete?")) {
       return;
     }
 
-    fetch(API + "/delcomplaint/" + id, {
-      method: "DELETE"
-    })
-      .then(async (res) => {
-        const data = await res.json();
+    try {
 
-        if (!res.ok) {
-          throw new Error(data.message || "Delete failed");
-        }
+      await axios.delete(API + "/delcomplaint/" + id);
 
-        return data;
-      })
-      .then(() => {
-        alert("Complaint Deleted Successfully");
-        getComplaints();
-      })
-      .catch((error) => {
-        console.log(error);
-        alert(error.message);
-      });
+      alert("Complaint Deleted Successfully");
+
+      getComplaints();
+
+    } catch (error) {
+      console.log(error);
+
+      alert(
+        error.response?.data?.message || "Delete failed"
+      );
+    }
   }
 
   // CLEAR Form
@@ -144,7 +131,6 @@ function Complaints() {
         value={cname}
         onChange={(e) => setCname(e.target.value)}
       />
-     
 
       <input
         type="text"
@@ -152,7 +138,6 @@ function Complaints() {
         value={flatno}
         onChange={(e) => setFlatno(e.target.value)}
       />
-      
 
       <input
         type="text"
@@ -160,7 +145,6 @@ function Complaints() {
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
-      
 
       <select
         value={status}
@@ -170,7 +154,6 @@ function Complaints() {
         <option value="In Progress">In Progress</option>
         <option value="Resolved">Resolved</option>
       </select>
-      
 
       <button onClick={addComplaint}>
         {editId === null ? "Add Complaint" : "Update Complaint"}

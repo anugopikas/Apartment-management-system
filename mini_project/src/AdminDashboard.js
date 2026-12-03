@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import axios from "axios";
 
 function AdminDashboard() {
   const [residents, setResidents] = useState([]);
@@ -10,35 +11,36 @@ function AdminDashboard() {
   const API = "http://localhost:4000";
 
   useEffect(() => {
-    // Residents
-    fetch(`${API}/residents`)
-      .then((res) => res.json())
-      .then((data) => setResidents(data))
-      .catch((error) => console.log("Residents Error:", error));
 
-    // Flats
-    fetch(`${API}/flats`)
-      .then((res) => res.json())
-      .then((data) => setFlats(data))
-      .catch((error) => console.log("Flats Error:", error));
+    const getDashboardData = async () => {
+      try {
 
-    // Visitors
-    fetch(`${API}/visitors`)
-      .then((res) => res.json())
-      .then((data) => setVisitors(data))
-      .catch((error) => console.log("Visitors Error:", error));
+        // Residents
+        const residentResponse = await axios.get(`${API}/residents`);
+        setResidents(residentResponse.data);
 
-    // Complaints
-    fetch(`${API}/complaints`)
-      .then((res) => res.json())
-      .then((data) => setComplaints(data))
-      .catch((error) => console.log("Complaints Error:", error));
+        // Flats
+        const flatResponse = await axios.get(`${API}/flats`);
+        setFlats(flatResponse.data);
 
-    // Maintenance
-    fetch(`${API}/maintenances`)
-      .then((res) => res.json())
-      .then((data) => setMaintenance(data))
-      .catch((error) => console.log("Maintenance Error:", error));
+        // Visitors
+        const visitorResponse = await axios.get(`${API}/visitors`);
+        setVisitors(visitorResponse.data);
+
+        // Complaints
+        const complaintResponse = await axios.get(`${API}/complaints`);
+        setComplaints(complaintResponse.data);
+
+        // Maintenance
+        const maintenanceResponse = await axios.get(`${API}/maintenances`);
+        setMaintenance(maintenanceResponse.data);
+
+      } catch (error) {
+        console.log("Dashboard Error:", error);
+      }
+    };
+
+    getDashboardData();
 
   }, []);
 

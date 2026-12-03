@@ -1,5 +1,5 @@
-
 import React, { useState, useEffect } from "react";
+import axios from "axios";
 
 function Flats() {
 
@@ -14,25 +14,29 @@ function Flats() {
 
   const [editId, setEditId] = useState(null);
 
+
   // GET ALL FLATS
+
   useEffect(() => {
     getFlats();
   }, []);
 
-  function getFlats() {
-    fetch(`${API_URL}/flats`)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error("Unable to fetch flats");
-        }
-        return res.json();
-      })
-      .then((data) => setFlats(data))
-      .catch((error) => console.log(error));
+  async function getFlats() {
+    try {
+      const response = await axios.get(`${API_URL}/flats`);
+
+      setFlats(response.data);
+    }
+    catch (error) {
+      console.log(error);
+      alert("Unable to fetch flats");
+    }
   }
 
+
   // ADD AND UPDATE FLAT
-  function addFlat(e) {
+
+  async function addFlat(e) {
     e.preventDefault();
 
     if (
@@ -51,81 +55,101 @@ function Flats() {
       status: status
     };
 
-    const url = editId
-      ? `${API_URL}/upflat/${editId}`
-      : `${API_URL}/newflat`;
+    try {
 
-    const method = editId ? "PUT" : "POST";
+      if (editId) {
 
-    fetch(url, {
-      method: method,
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(newFlat)
-    })
-      .then(async (res) => {
-        const data = await res.json();
+        const response = await axios.put(
+          `${API_URL}/upflat/${editId}`,
+          newFlat
+        );
 
-        if (!res.ok) {
-          throw new Error(data.message || "Operation failed");
-        }
+        alert(response.data.message || "Flat updated successfully");
 
-        return data;
-      })
-      .then((data) => {
-        alert(data.message || "Success");
-        getFlats();
-        clearForm();
-      })
-      .catch((error) => alert(error.message));
+      }
+      else {
+
+        const response = await axios.post(
+          `${API_URL}/newflat`,
+          newFlat
+        );
+
+        alert(response.data.message || "Flat added successfully");
+
+      }
+
+      getFlats();
+      clearForm();
+
+    }
+    catch (error) {
+      console.log(error);
+
+      alert(
+        error.response?.data?.message || "Operation failed"
+      );
+    }
   }
 
+
   // EDIT FLAT
+
   function editFlat(item) {
+
     setFlatNo(item.flatNo || "");
     setFlatType(item.flatType || "");
     setFloor(String(item.floor ?? ""));
     setStatus(item.status || "Vacant");
+
     setEditId(item._id);
   }
 
+
   // DELETE FLAT
-  function deleteFlat(id) {
+
+  async function deleteFlat(id) {
 
     if (window.confirm("Are you sure you want to delete?")) {
 
-      fetch(`${API_URL}/delflat/${id}`, {
-        method: "DELETE"
-      })
-        .then(async (res) => {
-          const data = await res.json();
+      try {
 
-          if (!res.ok) {
-            throw new Error(data.message || "Delete failed");
-          }
+        const response = await axios.delete(
+          `${API_URL}/delflat/${id}`
+        );
 
-          return data;
-        })
-        .then((data) => {
-          alert(data.message || "Flat deleted");
-          getFlats();
-        })
-        .catch((error) => alert(error.message));
+        alert(response.data.message || "Flat deleted successfully");
+
+        getFlats();
+
+      }
+      catch (error) {
+        console.log(error);
+
+        alert(
+          error.response?.data?.message || "Delete failed"
+        );
+      }
     }
   }
 
+
   // CLEAR FORM
+
   function clearForm() {
+
     setFlatNo("");
     setFlatType("");
     setFloor("");
     setStatus("Vacant");
+
     setEditId(null);
   }
 
+
   // FLOOR VALIDATION
+
   function handleFloorChange(e) {
+
     const value = e.target.value;
 
     if (value === "") {
@@ -139,6 +163,7 @@ function Flats() {
       setFloor(value);
     }
   }
+
 
   return (
     <div>
@@ -157,7 +182,6 @@ function Flats() {
           required
         />
 
-      
 
         <select
           value={flatType}
@@ -170,7 +194,6 @@ function Flats() {
           <option value="3BHK">3BHK</option>
         </select>
 
-        
 
         <input
           type="number"
@@ -183,7 +206,6 @@ function Flats() {
           required
         />
 
-      
 
         <select
           value={status}
@@ -193,7 +215,6 @@ function Flats() {
           <option value="Occupied">Occupied</option>
         </select>
 
-        
 
         <button type="submit">
           {editId ? "Update Flat" : "Add Flat"}
@@ -204,6 +225,7 @@ function Flats() {
         </button>
 
       </form>
+
 
       <h3>Flat List</h3>
 
@@ -223,7 +245,9 @@ function Flats() {
         <tbody>
 
           {flats.map((item) => (
+
             <tr key={item._id}>
+
               <td>{item._id}</td>
               <td>{item.flatNo}</td>
               <td>{item.flatType}</td>
@@ -231,15 +255,25 @@ function Flats() {
               <td>{item.status}</td>
 
               <td>
-                <button onClick={() => editFlat(item)}>
+
+                <button
+                  type="button"
+                  onClick={() => editFlat(item)}
+                >
                   Edit
                 </button>
 
-                <button onClick={() => deleteFlat(item._id)}>
+                <button
+                  type="button"
+                  onClick={() => deleteFlat(item._id)}
+                >
                   Delete
                 </button>
+
               </td>
+
             </tr>
+
           ))}
 
           {flats.length === 0 && (

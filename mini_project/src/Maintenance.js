@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import axios from "axios";
 
 function Maintenance() {
   const [maintenance, setMaintenance] = useState([]);
@@ -16,11 +17,10 @@ function Maintenance() {
   // GET - Display Maintenance
   const getMaintenance = async () => {
     try {
-      const response = await fetch(`${API}/maintenances`);
-      const data = await response.json();
-      setMaintenance(data);
+      const response = await axios.get(`${API}/maintenances`);
+      setMaintenance(response.data);
     } catch (error) {
-      console.log("Fetch Error:", error);
+      console.log("Axios Error:", error);
     }
   };
 
@@ -66,42 +66,34 @@ function Maintenance() {
     };
 
     try {
-      let response;
-
       if (editId) {
         // PUT - UPDATE
-        response = await fetch(`${API}/upmaintenance/${editId}`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(maintenanceData),
-        });
+        await axios.put(
+          `${API}/upmaintenance/${editId}`,
+          maintenanceData
+        );
+
+        alert("Updated Successfully");
+
       } else {
         // POST - ADD
-        response = await fetch(`${API}/newmaintenance`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(maintenanceData),
-        });
+        await axios.post(
+          `${API}/newmaintenance`,
+          maintenanceData
+        );
+
+        alert("Added Successfully");
       }
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        alert(result.message || "Something went wrong");
-        return;
-      }
-
-      alert(editId ? "Updated Successfully" : "Added Successfully");
 
       clearForm();
       getMaintenance();
 
     } catch (error) {
       console.log("Submit Error:", error);
+
+      alert(
+        error.response?.data?.message || "Something went wrong"
+      );
     }
   };
 
@@ -119,20 +111,17 @@ function Maintenance() {
   const deleteMaintenance = async (id) => {
     if (window.confirm("Are you sure you want to delete?")) {
       try {
-        const response = await fetch(`${API}/delmaintenance/${id}`, {
-          method: "DELETE",
-        });
-
-        if (!response.ok) {
-          alert("Delete failed");
-          return;
-        }
+        await axios.delete(`${API}/delmaintenance/${id}`);
 
         alert("Deleted Successfully");
         getMaintenance();
 
       } catch (error) {
         console.log("Delete Error:", error);
+
+        alert(
+          error.response?.data?.message || "Delete failed"
+        );
       }
     }
   };

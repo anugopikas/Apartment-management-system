@@ -1,7 +1,8 @@
-
 import React, { useEffect, useState } from "react";
+import axios from "axios";
 
 function Residents() {
+
   const API_URL = "http://localhost:4000";
 
   const [residents, setResidents] = useState([]);
@@ -15,19 +16,15 @@ function Residents() {
 
   const [editId, setEditId] = useState(null);
 
-  // GET - Display residents
+  // GET ALL RESIDENTS
   const getResidents = async () => {
     try {
-      const response = await fetch(`${API_URL}/residents`);
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Unable to fetch residents");
-      }
-
-      setResidents(data);
-    } catch (err) {
-      alert(err.message);
+      const response = await axios.get(API_URL + "/residents");
+      setResidents(response.data);
+    }
+    catch (err) {
+      console.log(err);
+      alert("Unable to fetch residents");
     }
   };
 
@@ -35,7 +32,7 @@ function Residents() {
     getResidents();
   }, []);
 
-  // Input change
+  // INPUT CHANGE
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -43,46 +40,46 @@ function Residents() {
     });
   };
 
-  // POST and PUT
+  // INSERT AND UPDATE RESIDENT
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     try {
-      const url = editId
-        ? `${API_URL}/upres/${editId}`
-        : `${API_URL}/newres`;
 
-      const method = editId ? "PUT" : "POST";
+      if (editId === null) {
 
-      const response = await fetch(url, {
-        method: method,
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(formData)
-      });
+        await axios.post(
+          API_URL + "/newres",
+          formData
+        );
 
-      const data = await response.json();
+        alert("Resident added successfully");
 
-      if (!response.ok) {
-        throw new Error(data.message || "Operation failed");
       }
+      else {
 
-      alert(editId
-        ? "Resident updated successfully"
-        : "Resident added successfully"
-      );
+        await axios.put(
+          API_URL + "/upres/" + editId,
+          formData
+        );
+
+        alert("Resident updated successfully");
+
+      }
 
       handleClear();
       getResidents();
 
-    } catch (err) {
-      alert(err.message);
+    }
+    catch (err) {
+      console.log(err);
+      alert(err.response?.data?.message || "Error saving resident");
     }
   };
 
-  // Edit resident
+  // EDIT RESIDENT
   const handleEdit = (resident) => {
+
     setFormData({
       name: resident.name || "",
       contact: resident.contact || "",
@@ -93,33 +90,33 @@ function Residents() {
     setEditId(resident._id);
   };
 
-  // DELETE resident
+  // DELETE RESIDENT
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this resident?")) {
-      return;
-    }
 
-    try {
-      const response = await fetch(`${API_URL}/delres/${id}`, {
-        method: "DELETE"
-      });
+    if (window.confirm("Are you sure you want to delete?")) {
 
-      const data = await response.json();
+      try {
 
-      if (!response.ok) {
-        throw new Error(data.message || "Delete failed");
+        await axios.delete(
+          API_URL + "/delres/" + id
+        );
+
+        alert("Resident deleted successfully");
+
+        getResidents();
+
+      }
+      catch (err) {
+        console.log(err);
+        alert(err.response?.data?.message || "Error deleting resident");
       }
 
-      alert("Resident deleted successfully");
-      getResidents();
-
-    } catch (err) {
-      alert(err.message);
     }
   };
 
-  // Clear form
+  // CLEAR FORM
   const handleClear = () => {
+
     setFormData({
       name: "",
       contact: "",
@@ -131,15 +128,19 @@ function Residents() {
   };
 
   return (
+
     <div className="container">
+
       <h2>Resident Management</h2>
+
+      {/* RESIDENT FORM */}
 
       <form onSubmit={handleSubmit}>
 
         <input
           type="text"
           name="name"
-          placeholder="Resident Name"
+          placeholder="Enter Name"
           value={formData.name}
           onChange={handleChange}
           required
@@ -148,7 +149,7 @@ function Residents() {
         <input
           type="text"
           name="contact"
-          placeholder="Contact Number"
+          placeholder="Enter Contact"
           value={formData.contact}
           onChange={handleChange}
           required
@@ -157,7 +158,7 @@ function Residents() {
         <input
           type="text"
           name="flatNo"
-          placeholder="Flat Number"
+          placeholder="Enter Flat Number"
           value={formData.flatNo}
           onChange={handleChange}
           required
@@ -166,14 +167,14 @@ function Residents() {
         <input
           type="text"
           name="address"
-          placeholder="Address"
+          placeholder="Enter Address"
           value={formData.address}
           onChange={handleChange}
           required
         />
 
         <button type="submit">
-          {editId ? "Update Resident" : "Add Resident"}
+          {editId === null ? "Add Resident" : "Update Resident"}
         </button>
 
         <button type="button" onClick={handleClear}>
@@ -182,22 +183,28 @@ function Residents() {
 
       </form>
 
-      <h3>Resident List</h3>
+      {/* RESIDENT DETAILS TABLE */}
+
+      <h3>Resident Details</h3>
 
       <table border="1" cellPadding="10">
 
         <thead>
+
           <tr>
             <th>Name</th>
             <th>Contact</th>
             <th>Flat Number</th>
             <th>Address</th>
-            <th>Actions</th>
+            <th>Action</th>
           </tr>
+
         </thead>
 
         <tbody>
+
           {residents.map((resident) => (
+
             <tr key={resident._id}>
 
               <td>{resident.name}</td>
@@ -206,6 +213,7 @@ function Residents() {
               <td>{resident.address}</td>
 
               <td>
+
                 <button
                   type="button"
                   onClick={() => handleEdit(resident)}
@@ -219,21 +227,29 @@ function Residents() {
                 >
                   Delete
                 </button>
+
               </td>
 
             </tr>
+
           ))}
 
           {residents.length === 0 && (
+
             <tr>
               <td colSpan="5">No residents found</td>
             </tr>
+
           )}
 
         </tbody>
+
       </table>
+
     </div>
+
   );
+
 }
 
 export default Residents;

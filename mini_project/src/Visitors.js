@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import axios from "axios";
 
 function Visitors() {
 
@@ -14,23 +15,32 @@ function Visitors() {
 
   const API = "http://localhost:4000";
 
+
   // GET - Display Visitors
-  const getVisitors = () => {
-    fetch(API + "/visitors")
-      .then((res) => res.json())
-      .then((data) => {
-        console.log("Visitors:", data);
-        setVisitors(data);
-      })
-      .catch((error) => console.log(error));
+
+  const getVisitors = async () => {
+    try {
+      const response = await axios.get(API + "/visitors");
+
+      console.log("Visitors:", response.data);
+
+      setVisitors(response.data);
+    }
+    catch (error) {
+      console.log(error);
+      alert("Unable to fetch visitors");
+    }
   };
+
 
   useEffect(() => {
     getVisitors();
   }, []);
 
+
   // ADD / UPDATE Visitor
-  function addVisitor() {
+
+  async function addVisitor() {
 
     if (
       vname === "" ||
@@ -51,95 +61,95 @@ function Visitors() {
       date: date
     };
 
-    const url = editId === null
-      ? API + "/newvisitor"
-      : API + "/upvisitor/" + editId;
+    try {
 
-    const method = editId === null ? "POST" : "PUT";
+      if (editId === null) {
 
-    fetch(url, {
-      method: method,
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(newVisitor)
-    })
-      .then(async (res) => {
-        const data = await res.json();
+        await axios.post(API + "/newvisitor", newVisitor);
 
-        if (!res.ok) {
-          throw new Error(data.message || "Operation failed");
-        }
+        alert("Visitor Added Successfully");
 
-        return data;
-      })
-      .then(() => {
-        alert(
-          editId === null
-            ? "Visitor Added Successfully"
-            : "Visitor Updated Successfully"
-        );
+      }
+      else {
 
-        clearForm();
-        getVisitors();
-      })
-      .catch((error) => {
-        console.log(error);
-        alert(error.message);
-      });
+        await axios.put(API + "/upvisitor/" + editId, newVisitor);
+
+        alert("Visitor Updated Successfully");
+
+      }
+
+      clearForm();
+      getVisitors();
+
+    }
+    catch (error) {
+      console.log(error);
+
+      alert(
+        error.response?.data?.message || "Operation failed"
+      );
+    }
   }
 
+
   // EDIT Visitor
+
   function editVisitor(item) {
+
     setVname(item.name);
     setContact(item.contact);
     setFlatno(item.flatNo);
     setPurpose(item.purpose);
     setDate(item.date ? item.date.substring(0, 10) : "");
+
     setEditId(item._id);
   }
 
+
   // DELETE Visitor
-  function deleteVisitor(id) {
+
+  async function deleteVisitor(id) {
 
     if (!window.confirm("Are you sure you want to delete?")) {
       return;
     }
 
-    fetch(API + "/delvisitor/" + id, {
-      method: "DELETE"
-    })
-      .then(async (res) => {
-        const data = await res.json();
+    try {
 
-        if (!res.ok) {
-          throw new Error(data.message || "Delete failed");
-        }
+      await axios.delete(API + "/delvisitor/" + id);
 
-        return data;
-      })
-      .then(() => {
-        alert("Visitor Deleted Successfully");
-        getVisitors();
-      })
-      .catch((error) => {
-        console.log(error);
-        alert(error.message);
-      });
+      alert("Visitor Deleted Successfully");
+
+      getVisitors();
+
+    }
+    catch (error) {
+      console.log(error);
+
+      alert(
+        error.response?.data?.message || "Delete failed"
+      );
+    }
   }
 
+
   // CLEAR Form
+
   function clearForm() {
+
     setVname("");
     setContact("");
     setFlatno("");
     setPurpose("");
     setDate("");
+
     setEditId(null);
   }
 
+
   return (
     <div>
+
       <h2>Visitors Management</h2>
 
       <h3>Visitor Details</h3>
@@ -151,13 +161,14 @@ function Visitors() {
         onChange={(e) => setVname(e.target.value)}
       />
 
+
       <input
         type="text"
         placeholder="Contact Number"
         value={contact}
         onChange={(e) => setContact(e.target.value)}
       />
-      
+
 
       <input
         type="text"
@@ -165,7 +176,7 @@ function Visitors() {
         value={flatno}
         onChange={(e) => setFlatno(e.target.value)}
       />
-      
+
 
       <input
         type="text"
@@ -173,24 +184,28 @@ function Visitors() {
         value={purpose}
         onChange={(e) => setPurpose(e.target.value)}
       />
-     
+
 
       <input
         type="date"
         value={date}
         onChange={(e) => setDate(e.target.value)}
       />
-      
+
 
       <button onClick={addVisitor}>
         {editId === null ? "Add Visitor" : "Update Visitor"}
       </button>
 
-      <button onClick={clearForm}>Clear</button>
+      <button onClick={clearForm}>
+        Clear
+      </button>
+
 
       <h3>Visitor List</h3>
 
       <table border="1" cellPadding="10">
+
         <thead>
           <tr>
             <th>ID</th>
@@ -204,15 +219,23 @@ function Visitors() {
         </thead>
 
         <tbody>
+
           {visitors.map((item, index) => (
+
             <tr key={item._id}>
+
               <td>{index + 1}</td>
               <td>{item.name}</td>
               <td>{item.contact}</td>
               <td>{item.flatNo}</td>
               <td>{item.purpose}</td>
-              <td>{item.date ? item.date.substring(0, 10) : ""}</td>
+
               <td>
+                {item.date ? item.date.substring(0, 10) : ""}
+              </td>
+
+              <td>
+
                 <button onClick={() => editVisitor(item)}>
                   Edit
                 </button>
@@ -220,8 +243,11 @@ function Visitors() {
                 <button onClick={() => deleteVisitor(item._id)}>
                   Delete
                 </button>
+
               </td>
+
             </tr>
+
           ))}
 
           {visitors.length === 0 && (
@@ -229,8 +255,11 @@ function Visitors() {
               <td colSpan="7">No Visitors Found</td>
             </tr>
           )}
+
         </tbody>
+
       </table>
+
     </div>
   );
 }
